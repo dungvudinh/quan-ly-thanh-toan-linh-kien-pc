@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { api, loadInvoices } from '../../services/api.js';
-import { priceFor, bonusFor, fmtUSD } from '../../utils/pricing.js';
+import { priceFor, bonusFor, colorChargeFor, fmtUSD } from '../../utils/pricing.js';
 import { printInvoice, showInvoicePdf } from '../../utils/printInvoice.js';
 import { notifySuccess, notifyWarning } from '../../utils/toast.js';
 import {  Pencil, Printer, Trash, X, Search } from 'lucide-react'; // 👈 thêm Search
@@ -15,7 +15,8 @@ function InvoiceTotal({ invoice, clientPrices, freelancerPrices }) {
     (sum, m) =>
       sum +
       (m.price ?? priceFor(m, 'client', clientPrices, freelancerPrices)) +
-      (m.bonus ?? bonusFor(m, 'client', clientPrices, freelancerPrices)),
+      (m.bonus ?? bonusFor(m, 'client', clientPrices, freelancerPrices)) +
+      colorChargeFor(m, 'client'),
     0
   );
   return <span>{fmtUSD(total)}</span>;
@@ -97,7 +98,7 @@ function ClientInvoices() {
       variant: m.status,
       milestone: m.milestone,
       deadline: m.deadline,
-      price: m.price ?? priceFor(m, 'client', clientPrices, freelancerPrices),
+      price: (m.price ?? priceFor(m, 'client', clientPrices, freelancerPrices)) + colorChargeFor(m, 'client'),
       bonus: m.bonus ?? bonusFor(m, 'client', clientPrices, freelancerPrices),
       note: '',
     }));

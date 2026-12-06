@@ -38,9 +38,17 @@ export function bonusFor(model, audience, clientPrices, freelancerPrices) {
   return audience === "client" ? p.bonus : p.bonus;
 }
 
+export function colorChargeFor(model, audience) {
+  const colors = Math.max(0, Number(model.colorCount) || 0);
+  return audience === "client"
+    ? (colors < 4 ? colors : colors - 3) * 5
+    : colors * 100000;
+}
+
 export function lineTotal(model, audience, clientPrices, freelancerPrices) {
   return (
     priceFor(model, audience, clientPrices, freelancerPrices) +
-    bonusFor(model, audience, clientPrices, freelancerPrices)
+    bonusFor(model, audience, clientPrices, freelancerPrices) +
+    colorChargeFor(model, audience)
   );
 }

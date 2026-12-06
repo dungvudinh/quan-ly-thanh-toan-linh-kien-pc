@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { notifySuccess, notifyWarning } from '../utils/toast.js';
+import { colorChargeFor } from '../utils/pricing.js';
 
 function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
   const clientPrices = useSelector((state) => state.clientPrices);
@@ -15,6 +16,7 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
     milestone: 0,
     deadline: 'OK',
     staff: '',
+    colorCount: 0,
   });
 
   useEffect(() => {
@@ -26,6 +28,7 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
         milestone: 0,
         deadline: 'OK',
         staff: '',
+        colorCount: 0,
       });
     }
   }, [isOpen, prices]);
@@ -62,6 +65,7 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
       milestone: model.milestone ?? 0,
       deadline: model.deadline || 'OK',
       staff: model.staff || '',
+      colorCount: model.colorCount ?? 0,
     });
   };
   const findDuplicateModel = (model) => {
@@ -118,6 +122,7 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
         deadline: formData.deadline,
         hasBonus: formData.deadline === 'OK',
         staff: formData.staff.trim() || 'Chưa phân công',
+        colorCount: Math.max(0, Number(formData.colorCount) || 0),
         // Mặc định chưa thanh toán
         clientPaid: false,
         freelancerPaid: false,
@@ -149,7 +154,8 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
       }
 
       // Dùng lại model hiện có để giữ đúng thông tin và trạng thái thanh toán.
-      Object.assign(newModel, duplicateModel, { id: duplicateModel.id });
+      const selectedColorCount = newModel.colorCount;
+      Object.assign(newModel, duplicateModel, { id: duplicateModel.id, colorCount: selectedColorCount });
       // The preview's eligibility rule is authoritative when reusing a model
       // whose stored hasBonus value predates the current invoice flow.
       newModel.hasBonus = newModel.deadline === 'OK';
@@ -257,6 +263,11 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
           </div>
 
           <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Số lượng màu</label>
+            <input type="number" name="colorCount" value={formData.colorCount} onChange={handleChange} min="0" step="1" className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900/10" />
+          </div>
+
+          <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Deadline <span className="text-red-500">*</span>
             </label>
@@ -304,6 +315,7 @@ function AddModel({ isOpen, onClose, onAddModel, audience = 'client' }) {
                     Thành tiền: {audience === 'client' ? '$' : ''}{(
                       (prices[formData.type]?.[formData.status.toLowerCase() === 'modularsimilar' ? 'modularSimilar' : formData.status.toLowerCase()] || 0) +
                       (formData.deadline === 'OK' ? (prices[formData.type]?.bonus || 0) : 0)
+                      + colorChargeFor({ colorCount: formData.colorCount }, audience)
                     )}{audience === 'freelancer' ? ' ₫' : ''}
                   </p>
                 </>

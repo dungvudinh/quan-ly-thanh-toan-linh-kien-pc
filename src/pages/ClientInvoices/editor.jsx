@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { priceFor, bonusFor, fmtUSD, fmtVND } from '../../utils/pricing.js';
+import { priceFor, bonusFor, colorChargeFor, fmtUSD, fmtVND } from '../../utils/pricing.js';
 import AddModel from '../../components/AddModel.jsx';
 import { notifySuccess, notifyWarning } from '../../utils/toast.js';
 import { Printer } from 'lucide-react';
@@ -26,6 +26,7 @@ const modelSnapshot = (models = []) => models.map((model) => ({
   milestone: model.milestone ?? 0,
   deadline: model.deadline ?? 'OK',
   staff: model.staff ?? '',
+  colorCount: model.colorCount ?? 0,
   hasBonus: model.hasBonus,
   clientPaid: Boolean(model.clientPaid),
   freelancerPaid: Boolean(model.freelancerPaid),
@@ -84,7 +85,8 @@ function ClientInvoiceEditor() {
         (sum, m) =>
           sum +
           priceFor(m, audience, clientPrices, freelancerPrices) +
-          (m.bonus ?? bonusFor(m, audience, clientPrices, freelancerPrices)),
+          (m.bonus ?? bonusFor(m, audience, clientPrices, freelancerPrices)) +
+          colorChargeFor(m, audience),
         0
       ),
     [draftModels, clientPrices, freelancerPrices]
@@ -307,6 +309,7 @@ function ClientInvoiceEditor() {
               console.log(m)
               const price = priceFor(m, audience, clientPrices, freelancerPrices);
               const bonus = m.bonus ?? bonusFor(m, audience, clientPrices, freelancerPrices);
+              const colorCharge = colorChargeFor(m, audience);
               return (
                 <tr key={m.id} className="border-t border-gray-100">
                   <td className="py-2 pr-3 font-medium text-gray-900">{m.name}</td>
@@ -314,7 +317,7 @@ function ClientInvoiceEditor() {
                   <td className="py-2 px-3 text-gray-500">{m.status}</td>
                   <td className="py-2 px-3 text-right font-mono">{audience === 'client' ? fmtUSD(price) : fmtVND(price)}</td>
                   <td className="py-2 px-3 text-right font-mono">{bonus ? (audience === 'client' ? fmtUSD(bonus) : fmtVND(bonus)) : '—'}</td>
-                  <td className="py-2 px-3 text-right font-mono font-semibold">{audience === 'client' ? fmtUSD(price + bonus) : fmtVND(price + bonus)}</td>
+                  <td className="py-2 px-3 text-right font-mono font-semibold">{audience === 'client' ? fmtUSD(price + bonus + colorCharge) : fmtVND(price + bonus + colorCharge)}</td>
                   <td className="py-2 pl-3 text-right">
                     <button
                       type="button"
