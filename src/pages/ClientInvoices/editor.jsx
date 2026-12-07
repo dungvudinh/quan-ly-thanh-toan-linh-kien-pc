@@ -6,6 +6,7 @@ import AddModel from '../../components/AddModel.jsx';
 import { notifySuccess, notifyWarning } from '../../utils/toast.js';
 import { Printer } from 'lucide-react';
 import { api, loadInvoices, loadModels } from '../../services/api.js';
+import { printInvoice, showInvoicePdf } from '../../utils/printInvoice.js';
 const DEFAULT_FROM = {
   name: 'Lạc Việt Studio',
   email: 'lacvietstu@gmail.com',
@@ -164,6 +165,29 @@ function ClientInvoiceEditor() {
     setDraftPaid((current) => !current);
   };
 
+  const handlePrint = () => {
+    if (!invoice || draftModels.length === 0) return;
+    const rows = draftModels.map((model, index) => ({
+      num: index + 1,
+      name: model.name,
+      type: model.type,
+      variant: model.status,
+      milestone: model.milestone,
+      deadline: model.deadline,
+      colorCount: model.colorCount ?? 0,
+      colorCharge: model.colorCharge ?? colorChargeFor(model, audience),
+      price: model.price ?? priceFor(model, audience, clientPrices, freelancerPrices),
+      bonus: model.bonus ?? bonusFor(model, audience, clientPrices, freelancerPrices),
+      note: '',
+    }));
+    const printTotal = rows.reduce((sum, row) => sum + row.price + row.colorCharge + row.bonus, 0);
+    showInvoicePdf(printInvoice({
+      invoice: { ...invoice, from: draftFrom, to: draftTo, type },
+      rows,
+      total: printTotal,
+    }));
+  };
+
   const handleBack = () => {
   navigate(invoicePath);
   };
@@ -201,7 +225,7 @@ function ClientInvoiceEditor() {
         
         <div className="flex items-center gap-3">
           {!isCreateMode && (
-            <button type="button" onClick={() => navigate(`${invoicePath}/${invoice.id}/print`)} className="text-sm font-medium text-gray-600 hover:text-gray-900 flex flex-row items-center cursor-pointer mr-4">
+            <button type="button" onClick={handlePrint} className="text-sm font-medium text-gray-600 hover:text-gray-900 flex flex-row items-center cursor-pointer mr-4">
               <Printer width={16} className='mr-2'/>
               In hóa đơn
             </button>
@@ -291,6 +315,8 @@ function ClientInvoiceEditor() {
               <th className="pb-2 pr-3">Model</th>
               <th className="pb-2 px-3">Loại</th>
               <th className="pb-2 px-3">Trạng thái</th>
+              <th className="pb-2 px-3 text-right">Số lượng màu</th>
+              <th className="pb-2 px-3 text-right">Phí màu</th>
               <th className="pb-2 px-3 text-right">Đơn giá</th>
               <th className="pb-2 px-3 text-right">Bonus</th>
               <th className="pb-2 px-3 text-right">Thành tiền</th>
@@ -300,7 +326,7 @@ function ClientInvoiceEditor() {
           <tbody>
             {draftModels.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-gray-400">
+                <td colSpan={9} className="py-8 text-center text-gray-400">
                   Chưa có model nào — bấm "+ Thêm Model".
                 </td>
               </tr>
@@ -315,6 +341,8 @@ function ClientInvoiceEditor() {
                   <td className="py-2 pr-3 font-medium text-gray-900">{m.name}</td>
                   <td className="py-2 px-3 text-gray-500">{m.type}</td>
                   <td className="py-2 px-3 text-gray-500">{m.status}</td>
+                  <td className="py-2 px-3 text-right font-mono">{m.colorCount ?? 0}</td>
+                  <td className="py-2 px-3 text-right font-mono">{audience === 'client' ? fmtUSD(colorCharge) : fmtVND(colorCharge)}</td>
                   <td className="py-2 px-3 text-right font-mono">{audience === 'client' ? fmtUSD(price) : fmtVND(price)}</td>
                   <td className="py-2 px-3 text-right font-mono">{bonus ? (audience === 'client' ? fmtUSD(bonus) : fmtVND(bonus)) : '—'}</td>
                   <td className="py-2 px-3 text-right font-mono font-semibold">{audience === 'client' ? fmtUSD(price + bonus + colorCharge) : fmtVND(price + bonus + colorCharge)}</td>
@@ -334,7 +362,7 @@ function ClientInvoiceEditor() {
           {draftModels.length > 0 && (
             <tfoot>
               <tr className="border-t-2 border-gray-900">
-                <td colSpan={5} className="pt-3 font-semibold text-gray-900">Tổng cộng</td>
+                <td colSpan={7} className="pt-3 font-semibold text-gray-900">Tổng cộng</td>
                 <td className="pt-3 text-right font-mono font-semibold">{audience === 'client' ? fmtUSD(total) : fmtVND(total)}</td>
                 <td></td>
               </tr>
