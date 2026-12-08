@@ -40,8 +40,8 @@ export function bonusFor(model, audience, clientPrices, freelancerPrices) {
 
 export function colorChargeFor(model, audience) {
   const colors = Math.max(0, Number(model.colorCount) || 0);
-  if (audience === "client") return (colors < 4 ? colors : colors - 3) * 5;
   if (colors < 4) return 0;
+  if (audience === "client") return (colors < 4 ? colors : colors - 3) * 5;
   return (colors >= 6 ? colors - 3 : colors) * 100000;
 }
 

@@ -4,7 +4,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { priceFor, bonusFor, colorChargeFor, fmtUSD, fmtVND } from '../../utils/pricing.js';
 import AddModel from '../../components/AddModel.jsx';
 import { notifySuccess, notifyWarning } from '../../utils/toast.js';
-import { Printer } from 'lucide-react';
+import { Pencil, Printer, X } from 'lucide-react';
 import { api, loadInvoices, loadModels } from '../../services/api.js';
 import { printInvoice, showInvoicePdf } from '../../utils/printInvoice.js';
 const DEFAULT_FROM = {
@@ -56,6 +56,8 @@ function ClientInvoiceEditor() {
   const [draftTo, setDraftTo] = useState(EMPTY_TO);
   const [draftModels, setDraftModels] = useState([]);
   const [draftPaid, setDraftPaid] = useState(false);
+  const [editingModelId, setEditingModelId] = useState(null);
+  const [modelEditForm, setModelEditForm] = useState(null);
 
   // Đồng bộ draft state khi invoice thay đổi (lần đầu load hoặc khi id đổi)
   useEffect(() => {
@@ -119,6 +121,36 @@ function ClientInvoiceEditor() {
   const handleRemoveModel = (modelId) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa?')) return;
     setDraftModels((prev) => prev.filter((m) => m.id !== modelId));
+  };
+
+  const startModelEdit = (model) => {
+    setEditingModelId(model.id);
+    setModelEditForm({
+      name: model.name || '',
+      type: model.type || '',
+      status: String(model.status || 'New').toLowerCase().replace(/\s+/g, ''),
+      milestone: model.milestone ?? 0,
+      colorCount: model.colorCount ?? 0,
+      deadline: model.deadline || 'OK',
+      staff: model.staff || '',
+    });
+  };
+
+  const handleSaveModelEdit = (event) => {
+    event.preventDefault();
+    if (!editingModelId || !modelEditForm) return;
+    setDraftModels((current) => current.map((model) => model.id === editingModelId
+      ? {
+          ...model,
+          ...modelEditForm,
+          milestone: Number(modelEditForm.milestone) || 0,
+          colorCount: Math.max(0, Number(modelEditForm.colorCount) || 0),
+          price: undefined,
+          bonus: undefined,
+        }
+      : model));
+    setEditingModelId(null);
+    setModelEditForm(null);
   };
 
   const handleSave = async () => {
@@ -320,13 +352,14 @@ function ClientInvoiceEditor() {
               <th className="pb-2 px-3 text-right">Đơn giá</th>
               <th className="pb-2 px-3 text-right">Bonus</th>
               <th className="pb-2 px-3 text-right">Thành tiền</th>
+              <th className="pb-2 pl-3 text-right">Thao tác</th>
               <th className="pb-2 pl-3 text-right">Hành động</th>
             </tr>
           </thead>
           <tbody>
             {draftModels.length === 0 && (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-gray-400">
+                <td colSpan={10} className="py-8 text-center text-gray-400">
                   Chưa có model nào — bấm "+ Thêm Model".
                 </td>
               </tr>
@@ -347,6 +380,9 @@ function ClientInvoiceEditor() {
                   <td className="py-2 px-3 text-right font-mono">{bonus ? (audience === 'client' ? fmtUSD(bonus) : fmtVND(bonus)) : '—'}</td>
                   <td className="py-2 px-3 text-right font-mono font-semibold">{audience === 'client' ? fmtUSD(price + bonus + colorCharge) : fmtVND(price + bonus + colorCharge)}</td>
                   <td className="py-2 pl-3 text-right">
+                    <button type="button" onClick={() => startModelEdit(m)} className="mr-2 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900">
+                      <Pencil size={13} /> Sửa
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleRemoveModel(m.id)}
@@ -362,7 +398,7 @@ function ClientInvoiceEditor() {
           {draftModels.length > 0 && (
             <tfoot>
               <tr className="border-t-2 border-gray-900">
-                <td colSpan={7} className="pt-3 font-semibold text-gray-900">Tổng cộng</td>
+                <td colSpan={8} className="pt-3 font-semibold text-gray-900">Tổng cộng</td>
                 <td className="pt-3 text-right font-mono font-semibold">{audience === 'client' ? fmtUSD(total) : fmtVND(total)}</td>
                 <td></td>
               </tr>
@@ -405,6 +441,48 @@ function ClientInvoiceEditor() {
         onAddModel={handleAddModel}
         audience={audience}
       />
+
+      {editingModelId && modelEditForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) { setEditingModelId(null); setModelEditForm(null); } }}>
+          <form onSubmit={handleSaveModelEdit} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">Chỉnh sửa model trong hóa đơn</h2>
+              <button type="button" onClick={() => { setEditingModelId(null); setModelEditForm(null); }} className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X size={18} /></button>
+            </div>
+            <label className="block text-sm font-medium text-gray-700">Tên model
+              <input required value={modelEditForm.name} onChange={(event) => setModelEditForm({ ...modelEditForm, name: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal" />
+            </label>
+            <label className="block text-sm font-medium text-gray-700">Loại model
+              <select value={modelEditForm.type} onChange={(event) => setModelEditForm({ ...modelEditForm, type: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal">
+                {Object.keys(audience === 'client' ? clientPrices : freelancerPrices).map((typeName) => <option key={typeName} value={typeName}>{typeName}</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm font-medium text-gray-700">Trạng thái
+                <select value={modelEditForm.status} onChange={(event) => setModelEditForm({ ...modelEditForm, status: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal">
+                  <option value="new">New</option><option value="similar1">Similar 1</option><option value="similar2">Similar 2</option><option value="modular">Modular</option><option value="modularsimilar">Modular Similar</option>
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-gray-700">Deadline
+                <select value={modelEditForm.deadline} onChange={(event) => setModelEditForm({ ...modelEditForm, deadline: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal"><option value="OK">OK</option><option value="Miss">Miss</option></select>
+              </label>
+              <label className="block text-sm font-medium text-gray-700">Milestone
+                <input type="number" min="0" value={modelEditForm.milestone} onChange={(event) => setModelEditForm({ ...modelEditForm, milestone: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal" />
+              </label>
+              <label className="block text-sm font-medium text-gray-700">Số lượng màu
+                <input type="number" min="0" step="1" value={modelEditForm.colorCount} onChange={(event) => setModelEditForm({ ...modelEditForm, colorCount: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal" />
+              </label>
+            </div>
+            <label className="block text-sm font-medium text-gray-700">Nhân viên phụ trách
+              <input value={modelEditForm.staff} onChange={(event) => setModelEditForm({ ...modelEditForm, staff: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-normal" />
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => { setEditingModelId(null); setModelEditForm(null); }} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700">Hủy</button>
+              <button type="submit" className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white">Lưu model</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
