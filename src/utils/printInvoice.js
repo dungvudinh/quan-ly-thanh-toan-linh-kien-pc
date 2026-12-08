@@ -33,7 +33,7 @@ function registerFonts(doc) {
  *   from: { name, email, address },
  *   to: { name, email, address },
  * }
- * rows: [{ num, name, type, variant, milestone, deadline, price, bonus, note }]
+ * rows: [{ num, name, type, variant, milestone, deadline, colorCount, colorCharge, price, bonus, note }]
  * totalLabel: '$648'  (số đã format sẵn, không có ký hiệu $ ở đầu -> truyền total number cũng được)
  */
 export function printInvoice({ invoice, rows, total }) {
@@ -121,7 +121,7 @@ export function printInvoice({ invoice, rows, total }) {
 
   // ===== TABLE =====
   const head = [
-    ['Num', 'Part Name', 'Part Type', 'Variant Amount', 'Milestone', 'Deadline Status', 'Price', 'Bonus', 'Note'],
+    ['Num', 'Part Name', 'Part Type', 'Variant Amount', 'Milestone', 'Deadline Status', 'Color Count', 'Color Charge', 'Price', 'Bonus', 'Note'],
   ];
 
   const body = rows.map((r) => [
@@ -131,6 +131,8 @@ export function printInvoice({ invoice, rows, total }) {
     r.variant,
     r.milestone ?? '',
     r.deadline,
+    r.colorCount ?? 0,
+    formatMoney(r.colorCharge),
     formatMoney(r.price),
     formatMoney(r.bonus),
     r.note || '',
@@ -144,15 +146,14 @@ export function printInvoice({ invoice, rows, total }) {
     [
       {
         content: 'Total',
-        colSpan: 6,
+        colSpan: 8,
         styles: { halign: 'center', fontStyle: 'bold', fontSize: 13 },
       },
       {
         content: formatMoney(total),
-        colSpan: 2,
+        colSpan: 3,
         styles: { halign: 'center', fontStyle: 'bold', fontSize: 13 },
       },
-      { content: '', styles: {} }, // cột Note để trống
     ],
   ],
     theme: 'grid',
@@ -182,11 +183,13 @@ export function printInvoice({ invoice, rows, total }) {
       1: { cellWidth: 180 },
       2: { cellWidth: 70 },
       3: { cellWidth: 80, halign: 'center' },
-      4: { halign: 'center', cellWidth: 55 },
-      5: { halign: 'center', cellWidth: 70 },
-      6: { halign: 'right', cellWidth: 55 },
-      7: { halign: 'right', cellWidth: 50 },
-      8: { cellWidth: 'auto' },
+      4: { halign: 'center', cellWidth: 50 },
+      5: { halign: 'center', cellWidth: 65 },
+      6: { halign: 'center', cellWidth: 55 },
+      7: { halign: 'right', cellWidth: 65 },
+      8: { halign: 'right', cellWidth: 65 },
+      9: { halign: 'right', cellWidth: 55 },
+      10: { cellWidth: 'auto' },
     },
     margin: { left: marginX, right: marginX },
   });

@@ -96,11 +96,13 @@ function ClientInvoices() {
       variant: m.status,
       milestone: m.milestone,
       deadline: m.deadline,
-      price: (m.price ?? priceFor(m, 'freelancer', clientPrices, freelancerPrices)) + colorChargeFor(m, 'freelancer'),
+      colorCount: m.colorCount ?? 0,
+      colorCharge: m.colorCharge ?? colorChargeFor(m, 'freelancer'),
+      price: m.price ?? priceFor(m, 'freelancer', clientPrices, freelancerPrices),
       bonus: m.bonus ?? bonusFor(m, 'freelancer', clientPrices, freelancerPrices),
       note: '',
     }));
-    const total = rows.reduce((sum, r) => sum + r.price + r.bonus, 0);
+    const total = rows.reduce((sum, r) => sum + r.price + r.colorCharge + r.bonus, 0);
     const doc = printInvoice({ invoice, rows, total });
     showInvoicePdf(doc);
   };
