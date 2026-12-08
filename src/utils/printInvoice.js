@@ -1,7 +1,7 @@
 // utils/printInvoice.js
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { RobotoRegular } from './fonts/Roboto-regular-base64';
+import { RobotoRegular } from './fonts/Roboto-Regular-base64';
 import {RobotoBold} from './fonts/Roboto-Bold-base64'
 // import {RobotoBold} from './fonts/Roboto-Regular-base64'
 // Màu cam giống mẫu

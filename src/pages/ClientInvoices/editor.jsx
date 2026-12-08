@@ -46,7 +46,30 @@ function ClientInvoiceEditor() {
 
   // Xác định mode dựa trên sự tồn tại của id
   const isCreateMode = !id;
-  const invoice = useSelector((s) => s.invoices.list.find((item) => item.id === id && item.type === type));
+  const listedInvoice = useSelector((s) => s.invoices.list.find((item) => item.id === id && item.type === type));
+  const [fetchedInvoice, setFetchedInvoice] = useState(null);
+  const invoice = listedInvoice || (fetchedInvoice?.id === id ? fetchedInvoice : null);
+
+  // On a hard refresh Redux starts empty. Fetch this invoice by URL id while
+  // the application's initial list request is still in flight.
+  useEffect(() => {
+    if (!id || listedInvoice) {
+      setFetchedInvoice(null);
+      return;
+    }
+    let active = true;
+    api(`/invoices/${id}`)
+      .then((result) => {
+        if (!active) return;
+        if (result.type !== type) throw new Error('Invoice type mismatch');
+        setFetchedInvoice(result);
+      })
+      .catch(() => {
+        if (!active) return;
+        notifyWarning('Không tìm thấy hóa đơn!');
+      });
+    return () => { active = false; };
+  }, [id, listedInvoice, type]);
 
   const [isModelModalOpen, setIsModelModalOpen] = useState(false);
 
@@ -71,14 +94,6 @@ function ClientInvoiceEditor() {
       setDraftPaid(false);
     }
   }, [invoice]);
-  // Xử lý trường hợp id không hợp lệ (chỉ ở edit mode)
-  useEffect(() => {
-    if (!isCreateMode && !invoice) {
-      notifyWarning('Không tìm thấy hóa đơn!');
-      // navigate('/client-invoices');
-    }
-  }, [isCreateMode, invoice, navigate]);
-
   const total = useMemo(
     () =>
       draftModels.reduce(
