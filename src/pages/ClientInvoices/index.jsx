@@ -33,7 +33,6 @@ function ClientInvoices() {
   const [selectedId, setSelectedId] = useState(null);
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState(''); // 👈 state cho input tìm kiếm
-  console.log(invoices)
   // 👈 Lọc invoices theo searchTerm (mã HĐ + tên khách hàng)
   const filteredInvoices = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase();
