@@ -1,4 +1,4 @@
-import {Routes, Route,Navigate} from 'react-router-dom';
+import {Routes, Route,Navigate, useNavigate} from 'react-router-dom';
 import { Fragment, useState } from 'react';
 import { publicRoutes } from './routes';
 import DefaultLayout from './layouts/DefaultLayout';
@@ -23,6 +23,7 @@ function hasValidSession() {
 }
 
 function App() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { theme } = useSelector((state) => state.theme);
   const [authenticated, setAuthenticated] = useState(hasValidSession);
@@ -62,6 +63,7 @@ function App() {
       sessionStorage.setItem('invoice-auth', 'admin');
       sessionStorage.setItem('invoice-auth-expires-at', String(Date.now() + SESSION_DURATION_MS));
       setAuthenticated(true);
+      navigate('/client-invoices', { replace: true });
     }} />;
   }
 
