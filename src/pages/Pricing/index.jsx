@@ -1,6 +1,6 @@
 // components/Index.jsx
 import { useSelector, useDispatch } from "react-redux";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { createPriceList, updatePriceList, deletePriceList, loadPriceLists, priceListToTables } from '../../services/api.js';
 
@@ -10,6 +10,14 @@ function Index() {
   const dispatch = useDispatch();
   const clientPrices = useSelector((state) => state.clientPrices);
   const freelancerPrices = useSelector((state) => state.freelancerPrices);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const pageSize = 10;
+  const types = [...new Set([...Object.keys(clientPrices), ...Object.keys(freelancerPrices)])];
+  const filteredTypes = types.filter((type) => type.toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase()));
+  const pageCount = Math.max(1, Math.ceil(filteredTypes.length / pageSize));
+  const displayedPage = Math.min(currentPage, pageCount);
+  const visibleTypes = filteredTypes.slice((displayedPage - 1) * pageSize, displayedPage * pageSize);
 
 
 
@@ -79,7 +87,18 @@ function Index() {
     <section className="px-8 py-8 mx-auto">
       {/* Header và Note giữ nguyên ... */}
 
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <label className="relative block w-full max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => { setSearchTerm(event.target.value); setCurrentPage(1); }}
+            placeholder="Tìm loại linh kiện..."
+            aria-label="Tìm kiếm loại linh kiện trong bảng giá"
+            className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-gray-400 focus:ring-2 focus:ring-gray-900/10"
+          />
+        </label>
         <button type="button" onClick={openCreateModal} className="flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 transition-colors bg-neutral-50 cursor-pointer">
           <Plus className="h-3.5 w-3.5" /> Thêm mới
         </button>
@@ -102,7 +121,11 @@ function Index() {
               </tr>
             </thead>
             <tbody className="text-sm">
-              {[...new Set([...Object.keys(clientPrices), ...Object.keys(freelancerPrices)])].map((type) => {
+              {visibleTypes.length === 0 ? (
+                <tr>
+                  <td colSpan={14} className="px-4 py-8 text-center text-gray-400">Không tìm thấy loại linh kiện phù hợp.</td>
+                </tr>
+              ) : visibleTypes.map((type) => {
                 const client = clientPrices[type] || {};
                 const freelancer = freelancerPrices[type] || {};
                 return (
@@ -123,6 +146,31 @@ function Index() {
               })}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3 text-sm text-gray-500">
+        <span>
+          {filteredTypes.length === 0 ? 'Không có kết quả' : `Hiển thị ${(displayedPage - 1) * pageSize + 1}–${Math.min(displayedPage * pageSize, filteredTypes.length)} / ${filteredTypes.length} loại linh kiện`}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+            disabled={displayedPage === 1}
+            className="rounded-lg border border-gray-200 px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Trước
+          </button>
+          <span className="tabular-nums">Trang {displayedPage} / {pageCount}</span>
+          <button
+            type="button"
+            onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))}
+            disabled={displayedPage === pageCount}
+            className="rounded-lg border border-gray-200 px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Sau
+          </button>
         </div>
       </div>
 
